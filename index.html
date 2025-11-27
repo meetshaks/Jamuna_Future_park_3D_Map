@@ -1,0 +1,1415 @@
+<!-- mall_map_V3.html -->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jamuna Future Park - Interactive Mall Map with 3D Location Tracking</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-blue: #3b82f6;
+            --accent-purple: #8b5cf6;
+            --accent-orange: #f59e0b;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background Grid */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container-fluid {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 1.5rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+            font-size: 2rem;
+            margin: 0;
+        }
+
+        .location-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 50px;
+            font-size: 0.9rem;
+            color: var(--accent-green);
+        }
+
+        .location-status.searching {
+            background: rgba(245, 158, 11, 0.2);
+            border-color: rgba(245, 158, 11, 0.3);
+            color: var(--accent-orange);
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(1.2);
+            }
+        }
+
+        .altitude-display {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: rgba(139, 92, 246, 0.2);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 50px;
+            font-size: 0.9rem;
+            color: var(--accent-purple);
+            margin-left: 0.5rem;
+        }
+
+        .altitude-icon {
+            animation: float 2s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-5px);
+            }
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-box input {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50px;
+            padding: 0.75rem 1.5rem 0.75rem 3rem;
+            color: var(--text-primary);
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.2);
+            background: rgba(30, 41, 59, 1);
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 1.2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+
+        /* Floor Navigation */
+        .floor-nav {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            position: sticky;
+            top: 100px;
+            max-height: calc(100vh - 120px);
+            overflow-y: auto;
+        }
+
+        .floor-btn {
+            width: 100%;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            background: rgba(30, 41, 59, 0.5);
+            color: var(--text-secondary);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 0.95rem;
+            position: relative;
+        }
+
+        .floor-btn:hover {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(59, 130, 246, 0.5);
+            color: var(--text-primary);
+            transform: translateX(5px);
+        }
+
+        .floor-btn.active {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            border-color: #3b82f6;
+            color: white;
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.3);
+            transform: scale(1.05);
+        }
+
+        .floor-btn.current-location::after {
+            content: '📍';
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.2rem;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(-50%);
+            }
+
+            50% {
+                transform: translateY(-70%);
+            }
+        }
+
+        .floor-btn .floor-id {
+            font-size: 1.2rem;
+            font-weight: 800;
+            display: block;
+        }
+
+        .floor-btn .floor-desc {
+            font-size: 0.75rem;
+            opacity: 0.8;
+        }
+
+        .floor-btn .floor-altitude {
+            font-size: 0.7rem;
+            opacity: 0.6;
+            display: block;
+            margin-top: 0.25rem;
+        }
+
+        /* Google Maps Container */
+        .map-container {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: 1.5rem;
+            height: 300px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+            border-radius: 15px;
+        }
+
+        /* Floor Content */
+        .floor-content {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            min-height: 600px;
+            position: relative;
+        }
+
+        .floor-header {
+            margin-bottom: 2rem;
+        }
+
+        .floor-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .floor-subtitle {
+            color: var(--accent-blue);
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        /* Floor Plan Visual */
+        .floor-plan {
+            position: relative;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            min-height: 400px;
+            border: 2px dashed rgba(255, 255, 255, 0.1);
+        }
+
+        .your-location {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.8) 0%, rgba(59, 130, 246, 0) 70%);
+            border: 3px solid var(--accent-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            animation: locationPulse 2s infinite;
+            cursor: move;
+            z-index: 10;
+            transition: all 0.3s ease;
+        }
+
+        .your-location::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--accent-blue);
+            border-radius: 50%;
+            animation: ripple 2s infinite;
+        }
+
+        @keyframes locationPulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        @keyframes ripple {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        .location-label {
+            position: absolute;
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent-blue);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            white-space: nowrap;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .location-label::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid var(--accent-blue);
+        }
+
+        /* Zone Cards */
+        .zone-card {
+            background: rgba(30, 41, 59, 0.6);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .zone-card.nearest {
+            border-color: var(--accent-green);
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.3);
+        }
+
+        .zone-card.nearest::before {
+            content: 'NEAREST';
+            position: absolute;
+            top: 3rem;
+            right: 1rem;
+            background: var(--accent-green);
+            padding: 0.4rem 0.9rem;
+            border-radius: 8px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            z-index: 10;
+            letter-spacing: 0.5px;
+        }
+
+        .zone-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 1;
+        }
+
+        .zone-card:hover {
+            border-color: var(--accent-blue);
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .zone-card:hover::after {
+            opacity: 1;
+        }
+
+        .zone-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .zone-icon.retail {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        }
+
+        .zone-icon.food {
+            background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+        }
+
+        .zone-icon.entertainment {
+            background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+        }
+
+        .zone-icon.parking {
+            background: linear-gradient(135deg, #64748b 0%, #475569 100%);
+        }
+
+        .zone-icon.wellness {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+
+        .zone-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .zone-id {
+            position: absolute;
+            top: 1rem;
+            left: 12.5rem;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 0.3rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+            z-index: 2;
+            color: rgba(255, 255, 255, 0.5);
+            letter-spacing: 0.5px;
+        }
+
+        .shop-count {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .distance-info {
+            display: inline-block;
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            padding: 0.3rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: #93c5fd;
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .shop-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .shop-tag {
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: #93c5fd;
+        }
+
+        .navigate-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .navigate-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(59, 130, 246, 0.5);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(59, 130, 246, 0.8);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .floor-nav {
+                position: relative;
+                top: 0;
+                margin-bottom: 1.5rem;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .floor-title {
+                font-size: 2rem;
+            }
+
+            .map-container {
+                height: 250px;
+            }
+
+            .altitude-display {
+                margin-left: 0;
+                margin-top: 0.5rem;
+            }
+        }
+
+        /* Navigation Path Animation */
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -20;
+            }
+        }
+
+        /* Instruction Panel */
+        .instruction-panel {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: 1.5rem;
+            display: none;
+        }
+
+        .instruction-panel.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .step-item {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 1.2rem;
+            position: relative;
+        }
+
+        .step-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .step-icon {
+            width: 32px;
+            height: 32px;
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid var(--accent-blue);
+            color: var(--accent-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            flex-shrink: 0;
+            z-index: 2;
+            font-size: 0.9rem;
+        }
+
+        .step-item.active .step-icon {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+            color: white;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+        }
+
+        .step-line {
+            position: absolute;
+            left: 16px;
+            top: 32px;
+            bottom: -25px;
+            width: 2px;
+            background: rgba(255, 255, 255, 0.1);
+            z-index: 1;
+        }
+
+        .step-item:last-child .step-line {
+            display: none;
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-title {
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.2rem;
+            font-size: 0.95rem;
+        }
+
+        .step-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .connector-marker {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: rgba(245, 158, 11, 0.2);
+            border: 2px solid var(--accent-orange);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-orange);
+            font-size: 1rem;
+            z-index: 5;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-grid"></div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-4">
+                    <h1><i class="fas fa-map-marked-alt me-2"></i>Jamuna Future Park</h1>
+                    <div class="mt-2">
+                        <span class="location-status" id="locationStatus">
+                            <span class="pulse-dot"></span>
+                            <span id="statusText">Location Active</span>
+                        </span>
+                        <span class="altitude-display" id="altitudeDisplay">
+                            <i class="fas fa-mountain altitude-icon"></i>
+                            <span id="altitudeText">Altitude: --</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="col-md-4 mt-3 mt-md-0 text-center">
+                    <button class="btn btn-primary" onclick="getMyLocation()" style="border-radius: 50px;">
+                        <i class="fas fa-location-arrow me-2"></i>Find My Location
+                    </button>
+                </div>
+                <div class="col-md-4 mt-3 mt-md-0">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchInput" placeholder="Search stores..." />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="container-fluid py-4">
+        <div class="container">
+            <!-- Google Map -->
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+
+            <div class="row">
+                <!-- Floor Navigation Sidebar -->
+                <div class="col-lg-3 mb-4">
+                    <!-- Instruction Panel -->
+                    <div class="instruction-panel" id="instructionPanel">
+                        <h5 class="mb-3 text-white"><i class="fas fa-directions me-2"></i>Navigation</h5>
+                        <div id="instructionSteps">
+                            <!-- Steps will be injected here -->
+                        </div>
+                        <button class="btn btn-sm btn-outline-danger w-100 mt-3" onclick="clearNavigation()">
+                            <i class="fas fa-times me-2"></i>End Navigation
+                        </button>
+                    </div>
+
+                    <div class="floor-nav">
+                        <h5 class="mb-3 text-secondary"><i class="fas fa-layer-group me-2"></i>Select Floor</h5>
+                        <div id="floorButtons"></div>
+                    </div>
+                </div>
+
+                <!-- Floor Content -->
+                <div class="col-lg-9">
+                    <div class="floor-content fade-in" id="floorContent">
+                        <!-- Dynamic content will be inserted here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Jamuna Future Park coordinates and ground floor altitude
+        const MALL_LOCATION = { lat: 23.8103, lng: 90.4220 };
+        const GROUND_FLOOR_ALTITUDE = 30; // meters above sea level (approximate for Dhaka)
+        const FLOOR_HEIGHT_FEET = 12;
+        const FLOOR_HEIGHT_METERS = FLOOR_HEIGHT_FEET * 0.3048; // Convert feet to meters
+
+        // Floor Data with altitude ranges
+        const floors = [
+            {
+                id: 'B2',
+                name: 'Basement 2',
+                description: 'Parking Zone',
+                altitudeOffset: -2,
+                connectors: [{ id: 'E1', type: 'elevator', position: { x: 50, y: 50 } }],
+                zones: [
+                    { id: 'P2', name: 'Parking Zone', type: 'parking', shops: ['Covered Parking', 'Valet Service'], position: { x: 50, y: 50 } }
+                ]
+            },
+            {
+                id: 'B1',
+                name: 'Basement 1',
+                description: 'Parking & Supermarket',
+                altitudeOffset: -1,
+                connectors: [{ id: 'E1', type: 'elevator', position: { x: 50, y: 50 } }],
+                zones: [
+                    { id: 'P1', name: 'Parking Zone', type: 'parking', shops: ['Multi-level Parking'], position: { x: 30, y: 40 } },
+                    { id: 'SM', name: 'Supermarket Area', type: 'retail', shops: ['Wholesale Club', 'Hypermarket', 'Groceries'], position: { x: 70, y: 60 } }
+                ]
+            },
+            {
+                id: 'GF',
+                name: 'Ground Floor',
+                description: 'Premium Retail & Banks',
+                altitudeOffset: 0,
+                connectors: [{ id: 'E1', type: 'elevator', position: { x: 50, y: 50 } }],
+                zones: [
+                    { id: 'A', name: 'Block A', type: 'retail', shops: ['Bank Asia', 'Dutch Bangla Bank', 'BRAC Bank'], position: { x: 20, y: 30 } },
+                    { id: 'B', name: 'Block B', type: 'retail', shops: ['MINIGOOD', 'Sailor', 'Kids Paradise', 'Toys & Games'], position: { x: 60, y: 30 } },
+                    { id: 'C', name: 'Block C', type: 'retail', shops: ['Artisan', 'Apex', 'Leather Goods', 'Shoes'], position: { x: 20, y: 70 } },
+                    { id: 'D', name: 'Block D', type: 'retail', shops: ['Yellow', 'Bata', 'Fashion Point'], position: { x: 60, y: 70 } }
+                ]
+            },
+            {
+                id: 'L1',
+                name: 'Level 1',
+                description: 'Fashion & Lifestyle',
+                altitudeOffset: 1,
+                connectors: [{ id: 'E1', type: 'elevator', position: { x: 50, y: 50 } }],
+                zones: [
+                    { id: 'A', name: 'Block A', type: 'retail', shops: ['The Body Shop', 'Infinity', 'Beauty Care', 'Cosmetics'], position: { x: 25, y: 25 } },
+                    { id: 'B', name: 'Block B', type: 'retail', shops: ['Kids Paradise', 'Richman', "Children's Wear"], position: { x: 65, y: 25 } },
+                    { id: 'C', name: 'Block C', type: 'retail', shops: ['Artisan Flagship', 'Ecstasy', 'Premium Fashion'], position: { x: 25, y: 65 } },
+                    { id: 'D', name: 'Block D', type: 'retail', shops: ['Cats Eye', 'Gentle Park', 'Accessories'], position: { x: 65, y: 65 } }
+                ]
+            },
+            {
+                id: 'L2',
+                name: 'Level 2',
+                description: 'Electronics & Gadgets',
+                altitudeOffset: 2,
+                connectors: [{ id: 'E1', type: 'elevator', position: { x: 50, y: 50 } }],
+                zones: [
+                    { id: 'A', name: 'Block A', type: 'retail', shops: ['Samsung', 'Sony Rangs', 'Home Appliances'], position: { x: 22, y: 28 } },
+                    { id: 'B', name: 'Block B', type: 'retail', shops: ['Ryans Computers', 'Star Tech', 'Gaming Zone'], position: { x: 62, y: 28 } },
+                    { id: 'C', name: 'Block C', type: 'retail', shops: ['Tech Land', 'Global Brand', 'Smart Devices'], position: { x: 22, y: 68 } },
+                    { id: 'D', name: 'Block D', type: 'retail', shops: ['Xiaomi', 'Huawei', 'Mobile Accessories'], position: { x: 62, y: 68 } }
+                ]
+            },
+            {
+                id: 'L3',
+                name: 'Level 3',
+                description: 'Jewelry & Accessories',
+                altitudeOffset: 3,
+                connectors: [{ id: 'E1', type: 'elevator', position: { x: 50, y: 50 } }],
+                zones: [
+                    { id: 'A', name: 'Block A', type: 'retail', shops: ['Amina Jewelers', 'Venus Jewelers', 'Gold Ornaments'], position: { x: 24, y: 24 } },
+                    { id: 'B', name: 'Block B', type: 'retail', shops: ['Diamond World', 'Jarwa House', 'Precious Stones'], position: { x: 64, y: 24 } },
+                    { id: 'C', name: 'Block C', type: 'retail', shops: ['Time Zone', 'Watch World', 'Luxury Watches'], position: { x: 24, y: 64 } },
+                    { id: 'D', name: 'Block D', type: 'retail', shops: ['Opticsman', 'Fashion Optics', 'Sunglasses'], position: { x: 64, y: 64 } }
+                ]
+            },
+            {
+                id: 'L4',
+                name: 'Level 4',
+                description: 'Mobile & Technology',
+                altitudeOffset: 4,
+                connectors: [{ id: 'E1', type: 'elevator', position: { x: 50, y: 50 } }],
+                zones: [
+                    { id: 'A', name: 'Block A', type: 'retail', shops: ['Sumash Tech', 'Apple Gadgets', 'iPhone Center'], position: { x: 26, y: 26 } },
+                    { id: 'B', name: 'Block B', type: 'retail', shops: ['Mobile Planet', 'Gadget & Gear', 'Tech Hub'], position: { x: 66, y: 26 } },
+                    { id: 'C', name: 'Block C', type: 'retail', shops: ['Teletalk Care', 'Grameenphone Center', 'SIM Services'], position: { x: 26, y: 66 } },
+                    { id: 'D', name: 'Block D', type: 'retail', shops: ['Robi Sheba', 'Banglalink Point', 'Customer Care'], position: { x: 66, y: 66 } }
+                ]
+            },
+            {
+                id: 'L5',
+                name: 'Level 5',
+                description: 'Entertainment & Food Court',
+                altitudeOffset: 5,
+                connectors: [{ id: 'E1', type: 'elevator', position: { x: 50, y: 50 } }],
+                zones: [
+                    { id: 'FC', name: 'Food Court', type: 'food', shops: ['KFC', 'Burger King', 'Pizza Hut', 'Dominos', 'Nandos', 'Gloria Jeans', 'Cafe Coffee Day'], position: { x: 40, y: 30 } },
+                    { id: 'ENT', name: 'Entertainment Zone', type: 'entertainment', shops: ['Blockbuster Cinemas', "Player's Club", 'Bowling Alley', 'Future World', 'Arcade Games'], position: { x: 40, y: 60 } },
+                    { id: 'GYM', name: 'Wellness Center', type: 'wellness', shops: ['Vogue Future Fitness', 'Swimming Pool Men', 'Swimming Pool Women', 'Spa & Salon'], position: { x: 70, y: 45 } }
+                ]
+            }
+        ];
+
+        let currentFloor = 'GF';
+        let userLocation = { floor: 'GF', x: 45, y: 45 };
+        let map;
+        let userMarker;
+        let userAltitude = null;
+        let altitudeWatchId = null;
+        let activeNavigationTarget = null;
+        let activeNavigationZone = null;
+
+        // Calculate floor altitude
+        function getFloorAltitude(floor) {
+            return GROUND_FLOOR_ALTITUDE + (floor.altitudeOffset * FLOOR_HEIGHT_METERS);
+        }
+
+        // Determine floor from altitude
+        function determineFloorFromAltitude(altitude) {
+            const altitudeDiff = altitude - GROUND_FLOOR_ALTITUDE;
+            const floorOffset = Math.round(altitudeDiff / FLOOR_HEIGHT_METERS);
+
+            const matchedFloor = floors.find(f => f.altitudeOffset === floorOffset);
+            return matchedFloor || floors.find(f => f.id === 'GF');
+        }
+
+        // Initialize Google Map
+        function initMap() {
+            map = new google.maps.Map(document.getElementById('map'), {
+                center: MALL_LOCATION,
+                zoom: 16,
+                styles: [
+                    { elementType: "geometry", stylers: [{ color: "#1e293b" }] },
+                    { elementType: "labels.text.stroke", stylers: [{ color: "#0f172a" }] },
+                    { elementType: "labels.text.fill", stylers: [{ color: "#94a3b8" }] },
+                    {
+                        featureType: "poi",
+                        elementType: "geometry",
+                        stylers: [{ color: "#334155" }]
+                    },
+                    {
+                        featureType: "road",
+                        elementType: "geometry",
+                        stylers: [{ color: "#475569" }]
+                    },
+                    {
+                        featureType: "water",
+                        elementType: "geometry",
+                        stylers: [{ color: "#0f172a" }]
+                    }
+                ]
+            });
+
+            // Mall marker
+            const mallMarker = new google.maps.Marker({
+                position: MALL_LOCATION,
+                map: map,
+                title: 'Jamuna Future Park',
+                icon: {
+                    path: google.maps.SymbolPath.CIRCLE,
+                    scale: 15,
+                    fillColor: '#3b82f6',
+                    fillOpacity: 0.8,
+                    strokeColor: '#fff',
+                    strokeWeight: 3
+                }
+            });
+
+            // Try to get user's actual location with altitude
+            startAltitudeTracking();
+        }
+
+        // Start altitude tracking
+        function startAltitudeTracking() {
+            if (navigator.geolocation) {
+                altitudeWatchId = navigator.geolocation.watchPosition(
+                    (position) => {
+                        const userPos = {
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude
+                        };
+
+                        // Update or create user marker
+                        if (!userMarker) {
+                            userMarker = new google.maps.Marker({
+                                position: userPos,
+                                map: map,
+                                title: 'Your Location',
+                                icon: {
+                                    path: google.maps.SymbolPath.CIRCLE,
+                                    scale: 10,
+                                    fillColor: '#10b981',
+                                    fillOpacity: 1,
+                                    strokeColor: '#fff',
+                                    strokeWeight: 2
+                                }
+                            });
+                        } else {
+                            userMarker.setPosition(userPos);
+                        }
+
+                        // Get altitude if available
+                        if (position.coords.altitude !== null) {
+                            userAltitude = position.coords.altitude;
+                            const altitudeFeet = (userAltitude * 3.28084).toFixed(1);
+                            document.getElementById('altitudeText').textContent = `${userAltitude.toFixed(1)}m (${altitudeFeet}ft)`;
+
+                            // Determine floor based on altitude
+                            const detectedFloor = determineFloorFromAltitude(userAltitude);
+                            // Only update if floor changed significantly
+                            if (detectedFloor.id !== userLocation.floor) {
+                                userLocation.floor = detectedFloor.id;
+                                currentFloor = detectedFloor.id;
+                                document.getElementById('statusText').textContent = `Auto-detected: ${detectedFloor.name}`;
+                                renderFloorButtons();
+                                renderFloorContent();
+                            }
+                        } else {
+                            document.getElementById('altitudeText').textContent = 'Altitude unavailable';
+                        }
+                    },
+                    (error) => {
+                        document.getElementById('locationStatus').className = 'location-status searching';
+                        document.getElementById('statusText').textContent = 'Location unavailable';
+                        document.getElementById('altitudeText').textContent = 'Altitude unavailable';
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        maximumAge: 0,
+                        timeout: 5000
+                    }
+                );
+            }
+        }
+
+        // Simulate indoor location (for demo purposes)
+        function simulateIndoorLocation() {
+            const floorChoices = ['B2', 'B1', 'GF', 'L1', 'L2', 'L3', 'L4', 'L5'];
+            userLocation.floor = floorChoices[Math.floor(Math.random() * floorChoices.length)];
+            userLocation.x = 20 + Math.random() * 60;
+            userLocation.y = 20 + Math.random() * 60;
+            currentFloor = userLocation.floor;
+
+            // Simulate altitude based on floor
+            const floor = floors.find(f => f.id === userLocation.floor);
+            userAltitude = getFloorAltitude(floor);
+            const altitudeFeet = (userAltitude * 3.28084).toFixed(1);
+            document.getElementById('altitudeText').textContent = `~${userAltitude.toFixed(1)}m (~${altitudeFeet}ft)`;
+
+            renderFloorButtons();
+            renderFloorContent();
+        }
+
+        // Get my location
+        function getMyLocation() {
+            document.getElementById('locationStatus').className = 'location-status searching';
+            document.getElementById('statusText').textContent = 'Locating...';
+
+            setTimeout(() => {
+                simulateIndoorLocation();
+                document.getElementById('locationStatus').className = 'location-status';
+                const floor = floors.find(f => f.id === userLocation.floor);
+                document.getElementById('statusText').textContent = `You are on ${floor.name}`;
+            }, 1000);
+        }
+
+        // Get icon for zone type
+        function getIconForType(type) {
+            const icons = {
+                'food': 'fa-utensils',
+                'entertainment': 'fa-film',
+                'wellness': 'fa-dumbbell',
+                'parking': 'fa-car',
+                'retail': 'fa-shopping-bag'
+            };
+            return icons[type] || 'fa-store';
+        }
+
+        // Calculate distance to zone
+        function calculateZoneDistance(zonePos) {
+            const dx = zonePos.x - userLocation.x;
+            const dy = zonePos.y - userLocation.y;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        // Render floor navigation buttons
+        function renderFloorButtons() {
+            const container = document.getElementById('floorButtons');
+            container.innerHTML = floors.map(floor => {
+                const floorAlt = getFloorAltitude(floor);
+                const floorAltFeet = (floorAlt * 3.28084).toFixed(0);
+                return `
+                <button class="floor-btn ${floor.id === currentFloor ? 'active' : ''} ${floor.id === userLocation.floor ? 'current-location' : ''}" 
+                        onclick="selectFloor('${floor.id}')">
+                    <span class="floor-id">${floor.id}</span>
+                    <span class="floor-desc">${floor.description}</span>
+                    <span class="floor-altitude">↕ ${floorAltFeet}ft (${floor.altitudeOffset > 0 ? '+' : ''}${floor.altitudeOffset * FLOOR_HEIGHT_FEET}ft)</span>
+                </button>
+            `}).join('');
+        }
+
+        // Render floor content
+        function renderFloorContent() {
+            const floor = floors.find(f => f.id === currentFloor);
+            const container = document.getElementById('floorContent');
+            const isCurrentFloor = currentFloor === userLocation.floor;
+
+            container.style.opacity = '0';
+            container.style.transform = 'translateY(20px)';
+
+            setTimeout(() => {
+                let zonesWithDistance = floor.zones.map(zone => ({
+                    ...zone,
+                    distance: isCurrentFloor ? calculateZoneDistance(zone.position) : null
+                }));
+
+                if (isCurrentFloor) {
+                    zonesWithDistance.sort((a, b) => a.distance - b.distance);
+                }
+
+                const floorAlt = getFloorAltitude(floor);
+                const floorAltFeet = (floorAlt * 3.28084).toFixed(1);
+
+                container.innerHTML = `
+                    <div class="floor-header">
+                        <h2 class="floor-title">${floor.name}</h2>
+                        <p class="floor-subtitle">
+                            <i class="fas fa-map-marker-alt me-2"></i>${floor.description}
+                            <span class="ms-3"><i class="fas fa-mountain me-2"></i>${floorAltFeet}ft altitude</span>
+                            ${isCurrentFloor ? '<span class="ms-3" style="color: #10b981;"><i class="fas fa-circle me-2"></i>You are here</span>' : ''}
+                        </p>
+                    </div>
+
+                    ${isCurrentFloor ? `
+                    <div class="floor-plan" id="floorPlanArea">
+                        <!-- Navigation SVG Layer -->
+                        <svg id="navigationLayer" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; overflow: visible;">
+                            <defs>
+                                <filter id="glow">
+                                    <feGaussianBlur stdDeviation="2.5" result="coloredBlur"/>
+                                    <feMerge>
+                                        <feMergeNode in="coloredBlur"/>
+                                        <feMergeNode in="SourceGraphic"/>
+                                    </feMerge>
+                                </filter>
+                                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                                    <polygon points="0 0, 10 3.5, 0 7" fill="#10b981" />
+                                </marker>
+                            </defs>
+                            <path id="navPath" d="" stroke="#10b981" stroke-width="4" fill="none" stroke-dasharray="10,10" marker-end="url(#arrowhead)" style="filter: url(#glow); opacity: 0; transition: opacity 0.3s ease;" />
+                        </svg>
+
+                        <div class="your-location" style="left: ${userLocation.x}%; top: ${userLocation.y}%;" 
+                             draggable="true" ondragend="updateLocation(event)">
+                            <div class="location-label">You are here</div>
+                            📍
+                        </div>
+                        
+                        <!-- Connectors -->
+                        ${floor.connectors ? floor.connectors.map(conn => `
+                            <div class="connector-marker" style="left: ${conn.position.x}%; top: ${conn.position.y}%;">
+                                <i class="fas fa-elevator"></i>
+                            </div>
+                        `).join('') : ''}
+
+                        ${floor.zones.map(zone => `
+                            <div style="position: absolute; left: ${zone.position.x}%; top: ${zone.position.y}%; width: 40px; height: 40px; background: rgba(59, 130, 246, 0.3); border: 2px solid #3b82f6; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">
+                                ${zone.id}
+                            </div>
+                        `).join('')}
+                    </div>
+                    ` : ''}
+
+                    <div class="row">
+                        ${zonesWithDistance.map((zone, index) => `
+                            <div class="col-md-6 col-lg-4">
+                                <div class="zone-card ${isCurrentFloor && index === 0 ? 'nearest' : ''}">
+                                    <span class="zone-id">ZONE ${zone.id}</span>
+                                    <div class="zone-icon ${zone.type}">
+                                        <i class="fas ${getIconForType(zone.type)}"></i>
+                                    </div>
+                                    <h3 class="zone-name">${zone.name}</h3>
+                                    <p class="shop-count"><i class="fas fa-store me-1"></i>${zone.shops.length} Locations</p>
+                                    ${isCurrentFloor ? `<div class="distance-info"><i class="fas fa-route me-2"></i>${zone.distance.toFixed(0)}m away</div>` : ''}
+                                    <div class="shop-tags">
+                                        ${zone.shops.slice(0, 4).map(shop => `
+                                            <span class="shop-tag">${shop}</span>
+                                        `).join('')}
+                                        ${zone.shops.length > 4 ? `<span class="shop-tag">+${zone.shops.length - 4} more</span>` : ''}
+                                    </div>
+                                    <button class="navigate-btn" onclick="navigateTo('${zone.id}', '${floor.id}')"><i class="fas fa-directions me-2"></i>Navigate Here</button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+
+                container.style.transition = 'all 0.4s ease';
+                container.style.opacity = '1';
+                container.style.transform = 'translateY(0)';
+
+                // Redraw path if needed
+                if (activeNavigationZone) {
+                    setTimeout(() => updateNavigationPath(), 100);
+                }
+            }, 100);
+        }
+
+        // Update location when dragging marker
+        function updateLocation(event) {
+            const floorPlan = document.getElementById('floorPlanArea');
+            if (!floorPlan) return;
+
+            const rect = floorPlan.getBoundingClientRect();
+            let newX = ((event.clientX - rect.left) / rect.width) * 100;
+            let newY = ((event.clientY - rect.top) / rect.height) * 100;
+
+            newX = Math.max(0, Math.min(100, newX));
+            newY = Math.max(0, Math.min(100, newY));
+
+            userLocation.x = newX;
+            userLocation.y = newY;
+
+            renderFloorContent();
+        }
+
+        // Navigate to zone
+        function navigateTo(zoneId, floorId) {
+            activeNavigationZone = { zoneId, floorId };
+
+            // Show instruction panel
+            document.getElementById('instructionPanel').classList.add('active');
+
+            // Generate instructions
+            generateInstructions(zoneId, floorId);
+
+            // If target is on current floor, scroll to map
+            if (floorId === currentFloor && floorId === userLocation.floor) {
+                const floorPlan = document.getElementById('floorPlanArea');
+                if (floorPlan) {
+                    floorPlan.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            } else {
+                // If different floor, maybe stay on buttons or scroll to map if we are on user floor
+                if (currentFloor === userLocation.floor) {
+                    const floorPlan = document.getElementById('floorPlanArea');
+                    if (floorPlan) {
+                        floorPlan.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }
+            }
+
+            updateNavigationPath();
+        }
+
+        function clearNavigation() {
+            activeNavigationZone = null;
+            document.getElementById('instructionPanel').classList.remove('active');
+            const pathElement = document.getElementById('navPath');
+            if (pathElement) pathElement.setAttribute('d', '');
+        }
+
+        function generateInstructions(targetZoneId, targetFloorId) {
+            const stepsContainer = document.getElementById('instructionSteps');
+            let stepsHTML = '';
+
+            const targetFloor = floors.find(f => f.id === targetFloorId);
+            const targetZone = targetFloor.zones.find(z => z.id === targetZoneId);
+
+            // Step 1: Start
+            stepsHTML += createStep(1, 'Start', `You are at ${userLocation.floor} (Your Location)`, true);
+
+            if (userLocation.floor !== targetFloorId) {
+                // Multi-floor navigation
+                stepsHTML += createStep(2, 'Go to Elevator', 'Walk to the central elevator/escalator.');
+                stepsHTML += createStep(3, 'Change Floor', `Take elevator to ${targetFloor.name} (${targetFloor.id}).`);
+                stepsHTML += createStep(4, 'Walk to Destination', `Find Zone ${targetZone.id} - ${targetZone.name}.`);
+            } else {
+                // Same floor navigation
+                stepsHTML += createStep(2, 'Walk to Zone', `Follow the path to Zone ${targetZone.id}.`);
+                stepsHTML += createStep(3, 'Arrive', `You have reached ${targetZone.name}.`);
+            }
+
+            stepsContainer.innerHTML = stepsHTML;
+        }
+
+        function createStep(num, title, desc, active = false) {
+            return `
+                <div class="step-item ${active ? 'active' : ''}">
+                    <div class="step-line"></div>
+                    <div class="step-icon">${num}</div>
+                    <div class="step-content">
+                        <div class="step-title">${title}</div>
+                        <div class="step-desc">${desc}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateNavigationPath() {
+            if (!activeNavigationZone) return;
+
+            const { zoneId, floorId } = activeNavigationZone;
+
+            // Only draw path if we are on the user's current floor
+            if (currentFloor !== userLocation.floor) return;
+
+            const floor = floors.find(f => f.id === currentFloor);
+            let targetPos;
+
+            if (floorId === currentFloor) {
+                // Direct path to zone
+                const zone = floor.zones.find(z => z.id === zoneId);
+                if (zone) targetPos = zone.position;
+            } else {
+                // Path to connector (Elevator)
+                // Assuming one central connector for now
+                if (floor.connectors && floor.connectors.length > 0) {
+                    targetPos = floor.connectors[0].position;
+                }
+            }
+
+            if (targetPos) {
+                drawPathToPoint(targetPos.x, targetPos.y);
+            }
+        }
+
+        function drawPathToPoint(targetXPercent, targetYPercent) {
+            const pathElement = document.getElementById('navPath');
+            const floorPlan = document.getElementById('floorPlanArea');
+
+            if (!pathElement || !floorPlan) return;
+
+            const rect = floorPlan.getBoundingClientRect();
+
+            const startX = (userLocation.x / 100) * rect.width;
+            const startY = (userLocation.y / 100) * rect.height;
+
+            const endX = (targetXPercent / 100) * rect.width;
+            const endY = (targetYPercent / 100) * rect.height;
+
+            const midX = (startX + endX) / 2;
+            const midY = (startY + endY) / 2;
+
+            const d = `M ${startX} ${startY} Q ${midX} ${startY} ${endX} ${endY}`;
+
+            pathElement.setAttribute('d', d);
+            pathElement.style.opacity = '1';
+            pathElement.style.animation = 'dash 1s linear infinite';
+        }
+
+        // Select floor
+        function selectFloor(floorId) {
+            currentFloor = floorId;
+            renderFloorButtons();
+            renderFloorContent();
+        }
+
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('input', function (e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const allShops = floors.flatMap(f =>
+                f.zones.flatMap(z =>
+                    z.shops.map(shop => ({ floor: f, zone: z, shop }))
+                )
+            );
+
+            const results = allShops.filter(item =>
+                item.shop.toLowerCase().includes(searchTerm)
+            );
+
+            if (searchTerm && results.length > 0) {
+                const firstResult = results[0];
+                selectFloor(firstResult.floor.id);
+            }
+        });
+
+        // Initialize
+        renderFloorButtons();
+        renderFloorContent();
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (altitudeWatchId) {
+                navigator.geolocation.clearWatch(altitudeWatchId);
+            }
+        });
+    </script>
+
+    <!-- Google Maps API -->
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8&callback=initMap"
+        async defer></script>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
